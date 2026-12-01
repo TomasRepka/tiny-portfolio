@@ -1,0 +1,49 @@
+@page
+@model IndexModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Merge PDFs";
+}
+<div class="merger mx-auto">
+    <header class="mb-4">
+        <p class="text-primary fw-semibold small text-uppercase mb-2">Document tools</p>
+        <h1 class="fw-bold mb-2">PDF Merger</h1>
+        <p class="text-secondary mb-0">Combine your PDF files into one document.</p>
+    </header>
+
+    <div id="notice" class="alert d-none" role="status" aria-live="polite"></div>
+    <div id="progress" class="alert alert-info d-none" role="status" aria-live="polite"></div>
+    <form id="antiforgery-form" method="post">@Html.AntiForgeryToken()</form>
+    <section class="card shadow-sm mb-3">
+        <div id="drop-zone" class="card-body p-4 drop-zone">
+            <label for="uploads" class="form-label fw-semibold">Add PDF files</label>
+            <input id="uploads" class="form-control" type="file" accept=".pdf,application/pdf" multiple aria-describedby="upload-help" />
+            <div id="upload-help" class="form-text">Drag PDF files here or use the file picker. You can add more files later.</div>
+        </div>
+    </section>
+
+    <section class="card shadow-sm mb-3" aria-labelledby="documents-heading">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                <h2 id="documents-heading" class="h5 mb-0">Selected documents</h2>
+                <button id="clear" type="button" class="btn btn-sm btn-outline-secondary">Clear All</button>
+            </div>
+            <p id="empty" class="text-secondary mb-0">No documents selected yet.</p>
+            <ul id="documents" class="list-group list-group-flush"></ul>
+            <div class="border-top pt-3 mt-3 text-secondary small" id="totals" aria-live="polite"></div>
+        </div>
+    </section>
+
+    <section class="card shadow-sm">
+        <div class="card-body p-4">
+            <label for="outputFilename" class="form-label fw-semibold">Output filename</label>
+            <input id="outputFilename" class="form-control mb-3" value="@Model.DefaultFilename" maxlength="255" />
+            <button id="merge" type="button" class="btn btn-primary w-100">Merge &amp; Download PDF</button>
+            <div class="form-text">Files are merged in the order shown above.</div>
+        </div>
+    </section>
+</div>
+<script id="initial-documents" type="application/json">@Html.Raw(JsonSerializer.Serialize(Model.Documents, new JsonSerializerOptions(JsonSerializerDefaults.Web)))</script>
+@section Scripts {
+    <script src="~/js/merger.js" asp-append-version="true"></script>
+}

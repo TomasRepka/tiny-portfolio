@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="QrLicenseGenerator.csproj">
+    <Deploy Solution="Debug|*" />
+  </Project>
+</Solution>

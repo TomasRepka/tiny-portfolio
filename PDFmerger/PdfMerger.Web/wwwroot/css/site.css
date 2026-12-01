@@ -1,0 +1,7 @@
+body { background: #f5f7fb; color: #1b2638; }
+.merger { max-width: 760px; }
+.card { border: 1px solid #e2e7ef; border-radius: .75rem; }
+.document-name { overflow-wrap: anywhere; }
+#notice { white-space: pre-line; }
+.drop-zone { border: 2px dashed transparent; border-radius: .75rem; transition: background-color .15s, border-color .15s; }
+.drop-zone.dragging { border-color: #0d6efd; background-color: #eaf2ff; }

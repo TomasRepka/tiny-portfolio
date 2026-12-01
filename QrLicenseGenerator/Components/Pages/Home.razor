@@ -1,0 +1,318 @@
+@page "/"
+@inject IQrImageService QrImageService
+@inject IFileSaveService FileSaveService
+
+<PageTitle>QR License Generator</PageTitle>
+
+<div class="app-shell">
+    <header class="app-header">
+        <p class="eyebrow">PROMOTIONAL ASSET BUILDER</p>
+        <h1>QR License Generator</h1>
+        <p class="subtitle">
+            Create a print-ready download QR with a separate, visible activation key.
+        </p>
+    </header>
+
+    <div class="generator-grid">
+        <section class="panel form-panel" aria-labelledby="settings-heading">
+            <div class="panel-heading">
+                <div>
+                    <p class="step-label">01</p>
+                    <h2 id="settings-heading">Image settings</h2>
+                </div>
+                <span class="format-badge">PNG</span>
+            </div>
+
+            <EditForm Model="@request" OnValidSubmit="@GenerateImage">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label" for="download-url">App download URL</label>
+                    <InputText id="download-url"
+                               class="form-control"
+                               type="url"
+                               placeholder="https://play.google.com/store/apps/..."
+                               @bind-Value="request.DownloadUrl" />
+                    <ValidationMessage For="@(() => request.DownloadUrl)" />
+                    <div class="form-text">Only this URL is encoded in the QR code.</div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="platform">
+                            Platform <span class="optional">(optional)</span>
+                        </label>
+                        <InputText id="platform"
+                                   class="form-control"
+                                   @bind-Value="request.Platform" />
+                        <ValidationMessage For="@(() => request.Platform)" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="activation-key">
+                            Activation/license key <span class="optional">(optional)</span>
+                        </label>
+                        <InputText id="activation-key"
+                                   class="form-control font-monospace"
+                                   @bind-Value="request.ActivationKey" />
+                        <ValidationMessage For="@(() => request.ActivationKey)" />
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <label class="form-label" for="custom-caption">
+                        Custom caption <span class="optional">(optional)</span>
+                    </label>
+                    <InputText id="custom-caption"
+                               class="form-control"
+                               placeholder="Defaults to Platform: ActivationKey"
+                               @bind-Value="request.CustomCaption" />
+                    <ValidationMessage For="@(() => request.CustomCaption)" />
+                    <div class="form-text">
+                        The caption label is hidden when platform, key, and custom caption are blank.
+                    </div>
+                </div>
+
+                <div class="settings-divider"></div>
+
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label" for="output-width">Width (px)</label>
+                        <InputNumber id="output-width"
+                                     class="form-control"
+                                     min="500"
+                                     max="4000"
+                                     @bind-Value="request.OutputWidth" />
+                        <ValidationMessage For="@(() => request.OutputWidth)" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="output-height">Height (px)</label>
+                        <InputNumber id="output-height"
+                                     class="form-control"
+                                     min="700"
+                                     max="5000"
+                                     @bind-Value="request.OutputHeight" />
+                        <ValidationMessage For="@(() => request.OutputHeight)" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="caption-size">Caption size (px)</label>
+                        <InputNumber id="caption-size"
+                                     class="form-control"
+                                     min="20"
+                                     max="250"
+                                     @bind-Value="request.CaptionFontSize" />
+                        <ValidationMessage For="@(() => request.CaptionFontSize)" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="qr-density">QR density</label>
+                        <InputNumber id="qr-density"
+                                     class="form-control"
+                                     min="4"
+                                     max="50"
+                                     @bind-Value="request.PixelsPerModule" />
+                        <ValidationMessage For="@(() => request.PixelsPerModule)" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="error-correction">Error correction</label>
+                        <InputSelect id="error-correction"
+                                     class="form-select"
+                                     @bind-Value="request.ErrorCorrectionLevel">
+                            <option value="L">L - 7%</option>
+                            <option value="M">M - 15%</option>
+                            <option value="Q">Q - 25% (recommended)</option>
+                            <option value="H">H - 30%</option>
+                        </InputSelect>
+                        <ValidationMessage For="@(() => request.ErrorCorrectionLevel)" />
+                    </div>
+                </div>
+
+                <div class="settings-divider"></div>
+
+                <p class="form-section-label">FRAME DESIGN</p>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label" for="frame-width">Frame width (px)</label>
+                        <InputNumber id="frame-width"
+                                     class="form-control"
+                                     min="1"
+                                     max="200"
+                                     @bind-Value="request.FrameWidth" />
+                        <ValidationMessage For="@(() => request.FrameWidth)" />
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="corner-radius">Corner radius (px)</label>
+                        <InputNumber id="corner-radius"
+                                     class="form-control"
+                                     min="0"
+                                     max="300"
+                                     @bind-Value="request.FrameCornerRadius" />
+                        <ValidationMessage For="@(() => request.FrameCornerRadius)" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="frame-color">Frame colour</label>
+                        <div class="color-control-row">
+                            <InputText id="frame-color"
+                                       class="form-control form-control-color"
+                                       type="color"
+                                       title="Choose frame colour"
+                                       @bind-Value="request.FrameColor" />
+                            <InputText class="form-control font-monospace"
+                                       aria-label="Frame colour hex value"
+                                       placeholder="#000000"
+                                       @bind-Value="request.FrameColor" />
+                        </div>
+                        <ValidationMessage For="@(() => request.FrameColor)" />
+                    </div>
+                </div>
+                <div class="form-text mt-2">
+                    QR corner rounding is limited automatically to protect scannability.
+                </div>
+
+                <ValidationSummary class="validation-summary mt-3" />
+
+                @if (!string.IsNullOrWhiteSpace(statusMessage))
+                {
+                    <div class="status-message @statusClass" role="status">
+                        @statusMessage
+                    </div>
+                }
+
+                <div class="button-row">
+                    <button type="submit" class="btn btn-primary">Generate image</button>
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            @onclick="ResetDefaults">
+                        Reset defaults
+                    </button>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="panel preview-panel" aria-labelledby="preview-heading">
+            <div class="panel-heading">
+                <div>
+                    <p class="step-label">02</p>
+                    <h2 id="preview-heading">Preview</h2>
+                </div>
+                @if (result?.IsSuccess == true)
+                {
+                    <span class="ready-badge">READY</span>
+                }
+            </div>
+
+            <div class="preview-stage">
+                @if (result?.IsSuccess == true)
+                {
+                    <img class="preview-image"
+                         src="@result.Base64Preview"
+                         alt="Generated promotional QR image" />
+                }
+                else
+                {
+                    <div class="preview-empty">
+                        <div class="qr-placeholder" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span>
+                        </div>
+                        <h3>Your image will appear here</h3>
+                        <p>Enter an HTTP or HTTPS download URL, then generate the final composition.</p>
+                    </div>
+                }
+            </div>
+
+            <div class="preview-footer">
+                <div class="output-meta">
+                    <span>OUTPUT</span>
+                    <strong>@request.OutputWidth × @request.OutputHeight px</strong>
+                </div>
+                <button type="button"
+                        class="btn btn-success"
+                        disabled="@(result?.IsSuccess != true || isSaving)"
+                        @onclick="SavePngAsync">
+                    @(isSaving ? "Saving..." : "Save PNG")
+                </button>
+            </div>
+        </section>
+    </div>
+</div>
+
+<WirePaymentQr />
+
+@code {
+    private QrLicenseRequest request = new();
+    private QrImageResult? result;
+    private string? statusMessage;
+    private string statusClass = string.Empty;
+    private bool isSaving;
+
+    private void GenerateImage()
+    {
+        try
+        {
+            result = QrImageService.Generate(request);
+            if (result.IsSuccess)
+            {
+                statusMessage = $"Image generated: {result.SuggestedFilename}";
+                statusClass = "status-success";
+            }
+            else
+            {
+                statusMessage = result.ErrorMessage ?? "The image could not be generated.";
+                statusClass = "status-error";
+            }
+        }
+        catch
+        {
+            result = null;
+            statusMessage = "The image could not be generated. Check the values and try again.";
+            statusClass = "status-error";
+        }
+    }
+
+    private async Task SavePngAsync()
+    {
+        if (result?.IsSuccess != true)
+        {
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            var saveResult = await FileSaveService.SavePngAsync(
+                result.PngBytes,
+                result.SuggestedFilename);
+
+            if (saveResult.Saved)
+            {
+                statusMessage = $"PNG saved to {saveResult.FilePath}";
+                statusClass = "status-success";
+            }
+            else if (saveResult.Canceled)
+            {
+                statusMessage = "Save canceled. The generated image is still available.";
+                statusClass = "status-info";
+            }
+            else
+            {
+                statusMessage = saveResult.ErrorMessage ?? "The PNG could not be saved.";
+                statusClass = "status-error";
+            }
+        }
+        catch
+        {
+            statusMessage = "The PNG could not be saved. Please try again.";
+            statusClass = "status-error";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void ResetDefaults()
+    {
+        request = new QrLicenseRequest();
+        result = null;
+        statusMessage = "Defaults restored.";
+        statusClass = "status-info";
+    }
+}

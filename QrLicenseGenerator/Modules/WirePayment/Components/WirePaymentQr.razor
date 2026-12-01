@@ -1,0 +1,270 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using QrLicenseGenerator.Services
+@using QrLicenseGenerator.Modules.WirePayment.Models
+@using QrLicenseGenerator.Modules.WirePayment.Services
+@inject IWirePaymentQrService WirePaymentQrService
+@inject IFileSaveService FileSaveService
+
+<section class="wire-module" aria-labelledby="wire-payment-heading">
+    <header class="wire-header">
+        <div>
+            <p class="eyebrow">BANK PAYMENT ASSET</p>
+            <h2 id="wire-payment-heading">Wire Payment QR</h2>
+            <p>
+                Generate an EPC/SEPA payment QR when compatible, or a readable generic wire payload.
+            </p>
+        </div>
+        <span class="format-badge">PAYMENT</span>
+    </header>
+
+    <div class="wire-grid">
+        <div class="panel wire-form-panel">
+            <EditForm Model="@request" OnValidSubmit="@Generate">
+                <DataAnnotationsValidator />
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label" for="wire-beneficiary">Beneficiary name</label>
+                        <InputText id="wire-beneficiary"
+                                   class="form-control"
+                                   @bind-Value="request.BeneficiaryName" />
+                        <ValidationMessage For="@(() => request.BeneficiaryName)" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label" for="wire-iban">IBAN</label>
+                        <InputText id="wire-iban"
+                                   class="form-control font-monospace"
+                                   @bind-Value="request.Iban" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="wire-bic">BIC / SWIFT</label>
+                        <InputText id="wire-bic"
+                                   class="form-control font-monospace"
+                                   @bind-Value="request.Bic" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label" for="wire-bank">Bank name</label>
+                        <InputText id="wire-bank"
+                                   class="form-control"
+                                   @bind-Value="request.BankName" />
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="wire-amount">Amount</label>
+                        <InputNumber id="wire-amount"
+                                     class="form-control"
+                                     step="0.01"
+                                     @bind-Value="request.Amount" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="wire-bank-address">Bank address</label>
+                        <InputText id="wire-bank-address"
+                                   class="form-control"
+                                   @bind-Value="request.BankAddress" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="wire-currency">Currency</label>
+                        <InputText id="wire-currency"
+                                   class="form-control text-uppercase"
+                                   maxlength="3"
+                                   @bind-Value="request.Currency" />
+                        <ValidationMessage For="@(() => request.Currency)" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="wire-recipient-address">Recipient address</label>
+                        <InputText id="wire-recipient-address"
+                                   class="form-control"
+                                   @bind-Value="request.RecipientAddress" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="wire-reference">Payment reference</label>
+                        <InputText id="wire-reference"
+                                   class="form-control"
+                                   @bind-Value="request.Reference" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="wire-purpose">Payment purpose</label>
+                        <InputText id="wire-purpose"
+                                   class="form-control"
+                                   @bind-Value="request.PaymentPurpose" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="wire-remittance">Remittance information</label>
+                        <InputTextArea id="wire-remittance"
+                                       class="form-control"
+                                       rows="2"
+                                       @bind-Value="request.RemittanceInformation" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label" for="wire-format">QR format</label>
+                        <InputSelect id="wire-format"
+                                     class="form-select"
+                                     @bind-Value="request.Format">
+                            <option value="@WireQrFormat.Auto">Auto</option>
+                            <option value="@WireQrFormat.EpcSepa">EPC / SEPA</option>
+                            <option value="@WireQrFormat.StructuredText">Generic wire text</option>
+                        </InputSelect>
+                    </div>
+                    <div class="col-md-5 wire-checkbox-column">
+                        <div class="form-check">
+                            <InputCheckbox id="wire-show-full"
+                                           class="form-check-input"
+                                           @bind-Value="request.ShowFullBankDetails" />
+                            <label class="form-check-label" for="wire-show-full">
+                                Show full IBAN on card
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <ValidationSummary class="validation-summary mt-3" />
+
+                @if (result?.Errors.Count > 0)
+                {
+                    <div class="validation-summary" role="alert">
+                        <ul>
+                            @foreach (var error in result.Errors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(statusMessage))
+                {
+                    <div class="status-message @statusClass" role="status">@statusMessage</div>
+                }
+
+                <div class="button-row">
+                    <button type="submit" class="btn btn-primary">Generate payment QR</button>
+                    <button type="button"
+                            class="btn btn-success"
+                            disabled="@(result?.Success != true || isSaving)"
+                            @onclick="SavePngAsync">
+                        @(isSaving ? "Saving..." : "Save PNG")
+                    </button>
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            disabled="@(result?.Success != true)"
+                            @onclick="CopyPaymentTextAsync">
+                        Copy payment text
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+
+        <div class="panel wire-preview-panel">
+            @if (result?.Success == true)
+            {
+                <div class="wire-result-meta">
+                    <span>Generated format</span>
+                    <strong>@result.PayloadType</strong>
+                </div>
+                <div class="wire-preview-pair">
+                    <figure>
+                        <img src="@QrPreviewBase64" alt="Generated wire payment QR code" />
+                        <figcaption>Payment QR</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="@result.PreviewBase64" alt="Generated wire payment instruction card" />
+                        <figcaption>Printable payment card</figcaption>
+                    </figure>
+                </div>
+                <p class="payment-warning">
+                    Always verify beneficiary and bank details before submitting the transfer.
+                </p>
+            }
+            else
+            {
+                <div class="preview-empty wire-empty">
+                    <div class="qr-placeholder" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span>
+                    </div>
+                    <h3>Payment previews will appear here</h3>
+                    <p>Auto mode uses EPC only when every supplied field can be represented safely.</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@code {
+    private WirePaymentRequest request = new();
+    private WireQrResult? result;
+    private string? statusMessage;
+    private string statusClass = string.Empty;
+    private bool isSaving;
+
+    private string QrPreviewBase64 => result?.QrPngBytes.Length > 0
+        ? $"data:image/png;base64,{Convert.ToBase64String(result.QrPngBytes)}"
+        : string.Empty;
+
+    private void Generate()
+    {
+        try
+        {
+            result = WirePaymentQrService.Generate(request);
+            statusMessage = result.Success
+                ? $"{result.PayloadType} payment QR generated."
+                : "Correct the validation problems and try again.";
+            statusClass = result.Success ? "status-success" : "status-error";
+        }
+        catch
+        {
+            result = null;
+            statusMessage = "The payment QR could not be generated. Check the values and try again.";
+            statusClass = "status-error";
+        }
+    }
+
+    private async Task SavePngAsync()
+    {
+        if (result?.Success != true)
+        {
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            var saveResult = await FileSaveService.SavePngAsync(
+                result.PaymentCardPngBytes,
+                result.SuggestedFilename);
+            statusMessage = saveResult.Saved
+                ? $"Payment card saved to {saveResult.FilePath}"
+                : saveResult.Canceled
+                    ? "Save canceled."
+                    : saveResult.ErrorMessage ?? "The payment card could not be saved.";
+            statusClass = saveResult.Saved ? "status-success" : "status-info";
+        }
+        catch
+        {
+            statusMessage = "The payment card could not be saved. Please try again.";
+            statusClass = "status-error";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task CopyPaymentTextAsync()
+    {
+        if (result?.Success != true)
+        {
+            return;
+        }
+
+        try
+        {
+            System.Windows.Forms.Clipboard.SetText(result.Payload);
+            statusMessage = "Payment text copied to the clipboard.";
+            statusClass = "status-success";
+        }
+        catch
+        {
+            statusMessage = "Payment text could not be copied.";
+            statusClass = "status-error";
+        }
+    }
+}
