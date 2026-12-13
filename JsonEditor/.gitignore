@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+*.suo
+*.pdb
+*.pfx
+*.p12
+*.key
+*.pem
+secrets.*
+appsettings.local.*

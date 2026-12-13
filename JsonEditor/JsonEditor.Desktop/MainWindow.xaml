@@ -1,0 +1,167 @@
+<Window x:Class="JsonEditor.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:JsonEditor.Desktop"
+        mc:Ignorable="d"
+        Title="{Binding Title}" Icon="Assets/JsonEditor.ico" Height="900" Width="900" MinHeight="540" MinWidth="660" Background="White" FontFamily="Segoe UI" Foreground="#202329"
+        AllowDrop="True" PreviewKeyDown="Window_PreviewKeyDown" PreviewDragOver="Window_DragOver" Drop="Window_Drop" Closing="Window_Closing" Loaded="Window_Loaded"
+        WindowStartupLocation="CenterScreen">
+    <Window.DataContext>
+        <local:MainWindowViewModel />
+    </Window.DataContext>
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
+        <Style x:Key="PillButton" TargetType="Button">
+            <Setter Property="Background" Value="White" /><Setter Property="Foreground" Value="#575C61" />
+            <Setter Property="BorderBrush" Value="#E0E2E3" /><Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,6" /><Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Background" Value="#F3F4F3" /></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="SectionLabel" TargetType="TextBlock"><Setter Property="Foreground" Value="#686C70" /><Setter Property="FontSize" Value="12" /><Setter Property="Margin" Value="0,0,0,8" /></Style>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding SaveAsCommand}" />
+        <KeyBinding Key="W" Modifiers="Control" Command="{Binding CloseCommand}" />
+        <KeyBinding Key="F" Modifiers="Control+Shift" Command="{Binding FormatCommand}" />
+        <KeyBinding Key="F7" Command="{Binding ValidateCommand}" />
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoCommand}" />
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoCommand}" />
+        <KeyBinding Key="Z" Modifiers="Control+Shift" Command="{Binding RedoCommand}" />
+        <KeyBinding Key="F" Modifiers="Control" Command="{Binding ShowSearchCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding CloseSearchCommand}" />
+    </Window.InputBindings>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top">
+            <MenuItem Header="_File">
+                <MenuItem Header="_New" InputGestureText="Ctrl+N" Command="{Binding NewCommand}" />
+                <MenuItem Header="_Open…" InputGestureText="Ctrl+O" Command="{Binding OpenCommand}" />
+                <MenuItem Header="Recent files" ItemsSource="{Binding RecentFiles}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Header" Value="{Binding}" />
+                            <Setter Property="Command" Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
+                            <Setter Property="CommandParameter" Value="{Binding}" />
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <MenuItem Header="_Save" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}" />
+                <MenuItem Header="Save _As…" InputGestureText="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+                <Separator />
+                <MenuItem Header="_Close" InputGestureText="Ctrl+W" Command="{Binding CloseCommand}" />
+                <MenuItem Header="E_xit" Command="{Binding ExitCommand}" />
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Command="{Binding UndoCommand}" />
+                <MenuItem Header="_Redo" InputGestureText="Ctrl+Y" Command="{Binding RedoCommand}" />
+                <Separator />
+                <MenuItem Header="_Format JSON" InputGestureText="Ctrl+Shift+F" Command="{Binding FormatCommand}" />
+                <MenuItem Header="_Minify JSON" Command="{Binding MinifyCommand}" />
+                <MenuItem Header="_Validate JSON" InputGestureText="F7" Command="{Binding ValidateCommand}" />
+                <MenuItem Header="Copy complete document" Command="{Binding CopyDocumentCommand}" />
+                <Separator />
+                <MenuItem Header="_Find…" InputGestureText="Ctrl+F" Command="{Binding ShowSearchCommand}" />
+            </MenuItem>
+            <MenuItem Header="_View">
+                <MenuItem Header="_Tree" IsCheckable="True" IsChecked="{Binding IsTreeView, Mode=OneWay}"
+                          Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static local:EditorViewMode.Tree}" />
+                <MenuItem Header="_Source" IsCheckable="True" IsChecked="{Binding IsSourceView, Mode=OneWay}"
+                          Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static local:EditorViewMode.Source}" />
+                <MenuItem Header="S_plit" IsCheckable="True" IsChecked="{Binding IsSplitView, Mode=OneWay}"
+                          Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static local:EditorViewMode.Split}" />
+                <Separator />
+                <MenuItem Header="_Word wrap" IsCheckable="True" IsChecked="{Binding WordWrap, Mode=TwoWay}" />
+                <Separator />
+                <MenuItem Header="Font size"><ComboBox Width="90" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}" /></MenuItem>
+                <MenuItem Header="Indentation (spaces)"><ComboBox Width="90" ItemsSource="{Binding IndentationSizes}" SelectedItem="{Binding IndentationSize}" /></MenuItem>
+            </MenuItem>
+        </Menu>
+        <Border DockPanel.Dock="Top" BorderBrush="#ECEDEC" BorderThickness="0,0,0,1" Margin="20,4,20,0" Padding="0,8,0,14">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{}{ }" Foreground="#087A39" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <StackPanel><TextBlock Text="JSON Editor" FontWeight="SemiBold" FontSize="14" /><TextBlock Text="{Binding DocumentStatus}" Foreground="#777B7D" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="650" /></StackPanel>
+            </StackPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Top" Margin="20,16,20,0">
+            <WrapPanel Margin="0,0,0,10">
+                <Button Style="{StaticResource PillButton}" Content="New" Command="{Binding NewCommand}" />
+                <Button Style="{StaticResource PillButton}" Content="Open" Command="{Binding OpenCommand}" />
+                <Button Style="{StaticResource PillButton}" Content="Save" Command="{Binding SaveCommand}" />
+                <Button Style="{StaticResource PillButton}" Content="Format" Command="{Binding FormatCommand}" />
+                <Button Style="{StaticResource PillButton}" Content="Minify" Command="{Binding MinifyCommand}" />
+                <Button Style="{StaticResource PillButton}" Content="Copy JSON" Command="{Binding CopyDocumentCommand}" />
+            </WrapPanel>
+            <WrapPanel Margin="0,0,0,12">
+                <Button Content="Tree" Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static local:EditorViewMode.Tree}">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource PillButton}"><Setter Property="BorderThickness" Value="0" /><Style.Triggers><DataTrigger Binding="{Binding IsTreeView}" Value="True"><Setter Property="Background" Value="#F0F1F0" /><Setter Property="Foreground" Value="#202329" /></DataTrigger></Style.Triggers></Style></Button.Style>
+                </Button>
+                <Button Content="Split view" Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static local:EditorViewMode.Split}">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource PillButton}"><Setter Property="BorderThickness" Value="0" /><Style.Triggers><DataTrigger Binding="{Binding IsSplitView}" Value="True"><Setter Property="Background" Value="#F0F1F0" /><Setter Property="Foreground" Value="#202329" /></DataTrigger></Style.Triggers></Style></Button.Style>
+                </Button>
+                <Button Content="Source" Command="{Binding SetViewModeCommand}" CommandParameter="{x:Static local:EditorViewMode.Source}">
+                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource PillButton}"><Setter Property="BorderThickness" Value="0" /><Style.Triggers><DataTrigger Binding="{Binding IsSourceView}" Value="True"><Setter Property="Background" Value="#F0F1F0" /><Setter Property="Foreground" Value="#202329" /></DataTrigger></Style.Triggers></Style></Button.Style>
+                </Button>
+            </WrapPanel>
+            <Border BorderBrush="#E0E2E3" BorderThickness="1" CornerRadius="20" Padding="14,8">
+                <Grid>
+                    <TextBox x:Name="SearchInput" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" GotKeyboardFocus="SearchInput_GotKeyboardFocus" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center" />
+                    <TextBlock Text="Search properties or values…" Foreground="#929699" IsHitTestVisible="False" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding SearchQuery}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+            <Expander Header="Search options and results" Margin="4,6,0,6" Foreground="#666B6E">
+                <WrapPanel Margin="0,6,0,4">
+                    <CheckBox Content="Exact" IsChecked="{Binding SearchExact}" Margin="0,0,12,0" />
+                    <CheckBox Content="Match case" IsChecked="{Binding SearchCaseSensitive}" Margin="0,0,12,0" />
+                    <CheckBox Content="Names" IsChecked="{Binding SearchNames}" Margin="0,0,12,0" />
+                    <CheckBox Content="Values" IsChecked="{Binding SearchValues}" Margin="0,0,12,0" />
+                    <CheckBox Content="Paths" IsChecked="{Binding SearchPaths}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding MatchCountText}" Margin="0,0,10,0" />
+                    <Button Content="Previous" Command="{Binding PreviousMatchCommand}" Margin="0,0,5,0" />
+                    <Button Content="Next" Command="{Binding NextMatchCommand}" Margin="0,0,5,0" />
+                    <Button Content="Clear" Command="{Binding ClearSearchCommand}" />
+                </WrapPanel>
+            </Expander>
+        </StackPanel>
+        <Border DockPanel.Dock="Bottom" BorderBrush="#ECEDEC" BorderThickness="0,1,0,0" Margin="20,10,20,0" Padding="0,12">
+            <Grid><TextBlock Text="{Binding Status}" Foreground="#087A39" /><TextBlock Text="{Binding DocumentStatus}" HorizontalAlignment="Right" Foreground="#777B7D" TextTrimming="CharacterEllipsis" MaxWidth="450" /></Grid>
+        </Border>
+        <Grid Margin="20,0,20,0">
+            <Grid.RowDefinitions><RowDefinition Height="*" MinHeight="100" /><RowDefinition Height="6" /><RowDefinition Height="Auto" MaxHeight="200" /></Grid.RowDefinitions>
+            <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition><ColumnDefinition.Style><Style TargetType="ColumnDefinition"><Setter Property="Width" Value="*" /><Style.Triggers><DataTrigger Binding="{Binding IsTreeVisible}" Value="False"><Setter Property="Width" Value="0" /></DataTrigger></Style.Triggers></Style></ColumnDefinition.Style></ColumnDefinition>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition><ColumnDefinition.Style><Style TargetType="ColumnDefinition"><Setter Property="Width" Value="*" /><Style.Triggers><DataTrigger Binding="{Binding IsSourceVisible}" Value="False"><Setter Property="Width" Value="0" /></DataTrigger></Style.Triggers></Style></ColumnDefinition.Style></ColumnDefinition>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" BorderBrush="#E7E9E8" BorderThickness="1" CornerRadius="8" Padding="10" Visibility="{Binding IsTreeVisible, Converter={StaticResource BooleanToVisibility}}">
+                    <DockPanel><TextBlock DockPanel.Dock="Top" Text="JSON STRUCTURE" Style="{StaticResource SectionLabel}" /><local:JsonTreeView x:Name="TreeView" /></DockPanel>
+                </Border>
+                <GridSplitter Grid.Column="1" Width="8" Background="Transparent" HorizontalAlignment="Stretch" Visibility="{Binding IsSplitView, Converter={StaticResource BooleanToVisibility}}" />
+                <Border Grid.Column="2" BorderBrush="#E7E9E8" BorderThickness="1" CornerRadius="8" Padding="10" Visibility="{Binding IsSourceVisible, Converter={StaticResource BooleanToVisibility}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="JSON SOURCE" Style="{StaticResource SectionLabel}" />
+                        <TextBlock DockPanel.Dock="Top" Text="Source is out of date after a structured edit. Save and reopen to refresh it." TextWrapping="Wrap" Foreground="DarkOrange" Visibility="{Binding SourceOutOfDate, Converter={StaticResource BooleanToVisibility}}" />
+                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ValidationError}" TextWrapping="Wrap" Foreground="DarkRed" Margin="4" />
+                        <Border BorderBrush="#D9DDDA" BorderThickness="1" CornerRadius="8" Padding="5"><local:JsonSourceView x:Name="SourceView" Text="{Binding SourceBuffer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" WordWrap="{Binding WordWrap}" FontSize="{Binding EditorFontSize}" IndentationSize="{Binding IndentationSize}" IsEnabled="{Binding CanEditSource}" /></Border>
+                    </DockPanel>
+                </Border>
+            </Grid>
+            <GridSplitter Grid.Row="1" Height="6" Background="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+            <Border Grid.Row="2" BorderBrush="#E7E9E8" BorderThickness="1" CornerRadius="8" Padding="12,8"><ScrollViewer VerticalScrollBarVisibility="Auto"><local:PropertyEditorView /></ScrollViewer></Border>
+        </Grid>
+    </DockPanel>
+</Window>

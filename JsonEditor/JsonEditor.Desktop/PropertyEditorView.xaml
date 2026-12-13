@@ -1,0 +1,24 @@
+<UserControl x:Class="JsonEditor.Desktop.PropertyEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources><BooleanToVisibilityConverter x:Key="BoolVisibility" /></UserControl.Resources>
+    <Grid Margin="2">
+        <TextBlock Text="Select a node" Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding HasSelection}" Value="False"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+        <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolVisibility}}">
+            <Grid Margin="0,0,0,5"><TextBlock Text="Property editor" FontWeight="SemiBold" /><TextBlock Text="{Binding SelectedType}" Foreground="#777B7D" HorizontalAlignment="Right" /></Grid>
+            <DockPanel Margin="0,0,0,5"><TextBlock Text="Path: " Foreground="#777B7D" VerticalAlignment="Center" /><TextBox x:Name="PathText" Text="{Binding SelectedPath, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="#777B7D" /></DockPanel>
+            <TextBlock Text="{Binding SelectedName}" Foreground="#555B5E" Margin="0,0,0,4" />
+            <TextBox Text="{Binding EditorValue, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="32" MaxHeight="60" Padding="8,5" TextWrapping="Wrap"
+                     Margin="0,2,0,5" Visibility="{Binding IsTextValue, Converter={StaticResource BoolVisibility}}" />
+            <ComboBox SelectedValue="{Binding EditorValue, Mode=TwoWay}" SelectedValuePath="Content" Margin="0,2,0,8"
+                      Visibility="{Binding IsBooleanValue, Converter={StaticResource BoolVisibility}}">
+                <ComboBoxItem Content="true" /><ComboBoxItem Content="false" />
+            </ComboBox>
+            <TextBlock Text="null" Margin="0,2,0,8" Visibility="{Binding IsNullValue, Converter={StaticResource BoolVisibility}}" />
+            <TextBlock Text="Use the tree menu to edit this container." TextWrapping="Wrap" Margin="0,2,0,8" Visibility="{Binding IsContainerValue, Converter={StaticResource BoolVisibility}}" />
+            <Button Content="Apply value" Command="{Binding ApplyValueCommand}" HorizontalAlignment="Right" Padding="10,3" />
+        </StackPanel>
+    </Grid>
+</UserControl>

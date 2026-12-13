@@ -1,0 +1,31 @@
+{
+  "profile": {
+    "name": "Zoë 山田",
+    "active": true,
+    "nickname": null,
+    "empty": "",
+    "tags": ["alpha", "Beta", null, false],
+    "address": {
+      "city": "München",
+      "postcode": "80331"
+    }
+  },
+  "numbers": {
+    "largeInteger": 1234567890123456789012345678901234567890,
+    "preciseDecimal": 0.123456789012345678901234567890,
+    "largeExponent": -1.234567890123456789e+1000,
+    "negativeZero": -0
+  },
+  "items": [
+    { "id": 1, "label": "needle one", "enabled": true },
+    { "id": 2, "label": "needle two", "enabled": false },
+    [1, "mixed", null]
+  ],
+  "special": {
+    "a/b~c": "path target",
+    "": "empty property name",
+    "quoted\"name": "line one\nline two"
+  },
+  "emptyObject": {},
+  "emptyArray": []
+}
